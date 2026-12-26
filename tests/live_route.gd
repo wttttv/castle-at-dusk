@@ -1,0 +1,198 @@
+extends SceneTree
+
+# Automated traversal, with all enemies, collisions, daylight and retries enabled.
+# Use the same platform takeoff points as the separate geometry tests.
+const Wings := preload("res://tests/wing_routes.gd")
+const Route := preload("res://tests/playthrough.gd")
+const Regent := preload("res://scripts/throne_regent.gd")
+const ACTIONS := [&"attack", &"feed", &"jump", &"move_right", &"move_left", &"crouch"]
+
+var _release_jump := -1
+var _frame := 0
+var _defeated := {}
+var _falls := 0
+var _was_falling := false
+var _visited := []
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	if change_scene_to_file(Route.BASEMENT) != OK:
+		_fail("Cannot load basement")
+		return
+	var runs := 2 if "--twice" in OS.get_cmdline_user_args() else 1
+	var level: Node
+	var start_frame := 0
+	var last_progress := 0
+	var furthest := 0.0
+	for tick in (72000 * runs):
+		await physics_frame
+		_frame = tick
+		if not current_scene:
+			for action in ACTIONS:
+				Input.action_release(action)
+			continue
+		if current_scene != level:
+			level = current_scene
+			if _visited.is_empty() or _visited.back() != level.chapter:
+				_visited.append(level.chapter)
+			print("Entering %s at %.1f s, last segment %.1f s, deaths %d, blood %d" % [
+				level.level_title, level.elapsed, (tick - start_frame) / 60.0,
+				level.deaths, level.player.blood_drinks])
+			start_frame = tick
+			last_progress = tick
+			furthest = level.player.position.x
+			if paused:
+				level.get_node("HUD/Pause/Shade/Center/Card/Daylight/Continue").pressed.emit()
+		if level.finished:
+			if _visited != Route.ROUTE or not level.get_node("HUD/Finish").visible:
+				_fail("Incomplete route: " + str(_visited))
+				return
+			print("Throne claimed in %.1f s. Kills %d, falls %d, deaths %d, blood %d" % [
+				level.elapsed, _defeated.size(), _falls, level.deaths, level.player.blood_drinks])
+			print("Objects %d, orphan nodes %d, static bytes %d" % [Performance.get_monitor(Performance.OBJECT_COUNT),
+				Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), OS.get_static_memory_usage()])
+			runs -= 1
+			if runs == 0:
+				quit()
+				return
+			for action in ACTIONS:
+				Input.action_release(action)
+			_visited.clear()
+			_defeated.clear()
+			_falls = 0
+			_release_jump = -1
+			level.get_node("HUD/Finish/Copy/Restart").pressed.emit()
+			await scene_changed
+			continue
+		var hero = level.player
+		if hero._fall_reappear > 0 and not _was_falling:
+			_falls += 1
+		_was_falling = hero._fall_reappear > 0
+		for enemy in level.get_node("Enemies").get_children():
+			if enemy.health == 0:
+				_defeated[enemy.get_instance_id()] = true
+		Input.action_release(&"attack")
+		Input.action_release(&"feed")
+		if _frame == _release_jump:
+			Input.action_release(&"jump")
+		if Input.is_action_pressed(&"crouch") and (not is_instance_valid(level.trial) or level.trial.move != "C"):
+			Input.action_release(&"crouch")
+		if hero.health <= 0:
+			continue
+		if is_instance_valid(level.trial):
+			last_progress = tick
+			furthest = hero.position.x
+			_trial(level.trial, hero)
+			continue
+		if is_instance_valid(level.regent) and level.regent.active:
+			# The duel can end on the leftmost perch, behind the initial approach.
+			last_progress = tick
+			furthest = hero.position.x
+			_duel(level.regent, hero)
+			continue
+		if hero.position.x > furthest + 6.0:
+			furthest = hero.position.x
+			last_progress = tick
+		if tick > last_progress + 480 or level.deaths > 20:
+			_fail("Stalled at %s in %s" % [hero.position, level.level_title])
+			return
+		_drive(level, hero)
+	_fail("Exceeded 20 min per run")
+
+
+func _walk(direction: int) -> void:
+	if direction == -1:
+		Input.action_press(&"move_left")
+	else:
+		Input.action_release(&"move_left")
+	if direction == 1:
+		Input.action_press(&"move_right")
+	else:
+		Input.action_release(&"move_right")
+
+
+func _jump() -> void:
+	Input.action_press(&"jump")
+	_release_jump = _frame + 19
+
+
+func _trial(trial, hero) -> void:
+	var x: float = hero.global_position.x
+	var middle: float = trial.global_position.x
+	var target: float = trial.target_x
+	var direction := 0
+	match trial.move:
+		"J":
+			if trial.remaining > 0 and trial.remaining <= 0.25 and hero.is_on_floor():
+				_jump()
+		"C":
+			Input.action_press(&"crouch")
+		"M":
+			# Move away from the mark on the longer side of the arena.
+			if absf(x - target) < 82:
+				direction = -1 if target > middle else 1
+		"S":
+			if absf(x - target) > 18:
+				direction = int(signf(target - x))
+		"B":
+			# Stop a sword length from the target. Back up if we landed on top of it.
+			var dx := target - x
+			if absf(dx) < 15:
+				direction = -1 if target > middle else 1
+			elif absf(dx) > 42 or signf(dx) != hero._facing:
+				direction = int(signf(dx))
+			elif hero.is_on_floor() and hero.attack_readiness() >= 1.0:
+				Input.action_press(&"attack")
+	_walk(direction)
+
+
+func _duel(boss: Regent, hero) -> void:
+	if boss._ritual == Regent.Ritual.WARNING and boss._elapsed >= boss._warning_time - 0.17 and hero.is_on_floor():
+		_jump()
+	var dx: float = boss.position.x - hero.position.x
+	_walk(int(signf(dx)) if absf(dx) > 36 else 0)
+	if absf(dx) < 52 and not boss.guard_up and _frame % 12 == 0:
+		Input.action_press(&"attack")
+
+
+func _drive(level, hero) -> void:
+	var pos: Vector2 = hero.position
+	var jumps: Array = Wings.JUMPS[level.chapter] if level.chapter in Wings.JUMPS else Route.JUMPS[level.chapter]
+	var dx := INF
+	for x in jumps:
+		if x > pos.x - 50:
+			dx = x - pos.x
+			break
+	var floor_now: bool = hero.is_on_floor()
+	var direction := 1
+	var dodge := false
+	for enemy in level.get_node("Enemies").get_children():
+		var dist: Vector2 = enemy.position - pos
+		if enemy.health <= 0 or absf(dist.x) > 82 or absf(dist.y) > 31:
+			continue
+		if not floor_now or dist.x < -5.0:
+			continue
+		# Vault guards on flat stretches, fight them if a ledge is too close.
+		if dx > 195 and dist.x < 72 and not enemy.passive and not enemy.is_drainable() and enemy.is_on_floor():
+			dodge = true
+			break
+		if _frame % 4 == 0:
+			if enemy.is_drainable() and hero.feed_cooldown_remaining <= 0 and hero._feed_reachable(enemy):
+				Input.action_press(&"feed")
+			elif hero.attack_readiness() > 0.86:
+				Input.action_press(&"attack")
+		if dist.x < 37 and hero._facing > 0:
+			direction = 0
+		break
+	if (dx <= 0 or dodge) and floor_now and direction == 1 and hero._fall_reappear <= 0:
+		_jump()
+	_walk(-1 if pos.x > level.exit_area.position.x + 20 else direction)
+
+
+func _fail(reason: String) -> void:
+	printerr("FAIL: ", reason)
+	quit(1)

@@ -1,5 +1,6 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=19 format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/enemies/throne_regent.tscn" id="boss"]
 [ext_resource type="Script" path="res://scripts/castle_level.gd" id="1_level"]
 [ext_resource type="Script" path="res://scripts/castle_backdrop.gd" id="2_backdrop"]
 [ext_resource type="Script" path="res://scripts/stone_floor.gd" id="3_stone"]
@@ -34,7 +35,7 @@ size = Vector2(307, 110)
 script = ExtResource("1_level")
 chapter = 5
 level_title = "Тронный зал"
-objective = "Через вестибюль и парадный проход поднимитесь к трону."
+objective = "Победите Багрового регента и займите трон."
 world_size = Vector2i(2489, 620)
 has_windows = true
 
@@ -323,18 +324,6 @@ patrol_radius = 90.0
 position = Vector2(1068, 524)
 patrol_radius = 82.0
 
-[node name="EastAisleHuntress" parent="Enemies" instance=ExtResource("9_huntress")]
-position = Vector2(1524, 524)
-patrol_radius = 92.0
-
-[node name="DaisApproachHuntress" parent="Enemies" instance=ExtResource("9_huntress")]
-position = Vector2(1937, 470)
-patrol_radius = 50.0
-
-[node name="ThroneHuntress" parent="Enemies" instance=ExtResource("9_huntress")]
-position = Vector2(2255, 398)
-patrol_radius = 46.0
-
 [node name="VestibuleKnight" parent="Enemies" instance=ExtResource("10_knight")]
 position = Vector2(270, 470)
 patrol_radius = 43.0
@@ -347,13 +336,11 @@ patrol_radius = 34.0
 position = Vector2(1286, 524)
 patrol_radius = 64.0
 
-[node name="AisleStairsKnight" parent="Enemies" instance=ExtResource("10_knight")]
-position = Vector2(1659, 524)
-patrol_radius = 31.0
+[node name="ThroneRegent" parent="Enemies" instance=ExtResource("boss")]
+position = Vector2(1936, 470)
 
-[node name="ThroneKnight" parent="Enemies" instance=ExtResource("10_knight")]
-position = Vector2(2380, 398)
-patrol_radius = 44.0
+[node name="CheckpointAnchor" type="Marker2D" parent="."]
+position = Vector2(1584, 524)
 
 [node name="Exit" type="Area2D" parent="."]
 position = Vector2(2339, 360)

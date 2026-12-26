@@ -21,9 +21,9 @@ const NIGHT_LIGHT := Color("#8baafa")
 @export var light_size := Vector2(270, 228)
 @export var bars := true
 
-var _sky := ColorRect.new()
-var _frame := Node2D.new()
-var _lamp := PointLight2D.new()
+@onready var _sky := ColorRect.new()
+@onready var _frame := Node2D.new()
+@onready var _lamp := PointLight2D.new()
 
 
 func _ready() -> void:

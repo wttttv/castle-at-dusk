@@ -7,6 +7,8 @@ var _player: Player
 var _chapter: Label
 var _progress: Label
 var _hint: Label
+var _boss_bar: ProgressBar
+var _location := ""
 var _notice := ""
 var _notice_time := 0.0
 var _touch := false
@@ -23,6 +25,15 @@ var _touch := false
 
 
 func _ready() -> void:
+	_boss_bar = ProgressBar.new()
+	_boss_bar.position = Vector2(260, 34)
+	_boss_bar.show_percentage = false
+	_boss_bar.add_theme_stylebox_override("background", health_bar.get_theme_stylebox("background"))
+	_boss_bar.add_theme_stylebox_override("fill", health_bar.get_theme_stylebox("fill"))
+	_boss_bar.size = Vector2(248, 24)
+	_boss_bar.scale.y = 0.33
+	_boss_bar.hide()
+	add_child(_boss_bar)
 	_chapter = UI.label(self, Vector2(214, 11), 340, 15, UI.IVORY)
 	_progress = UI.label(self, Vector2(17, 33), 190, 11)
 	_progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -56,7 +67,8 @@ func configure(has_windows: bool) -> void:
 
 
 func set_chapter(index: int, total: int, title: String, objective: String) -> void:
-	_chapter.text = "%02d / %02d    ·    %s" % [index, total, title]
+	_location = "%02d / %02d    ·    %s" % [index, total, title]
+	_chapter.text = _location
 	if index > 1:
 		notify(objective, 3.8)
 
@@ -72,6 +84,14 @@ func _update_clock(night: float) -> void:
 
 
 func show_finish() -> void:
+	var level := get_parent()
+	var seconds := int(level.elapsed)
+	var summary := UI.label($Finish/Copy, Vector2.ZERO, 330, 14)
+	summary.name = "Summary"
+	summary.text = "Время   %02d:%02d     •     Смертей   %d     •     Капель   %d" % [seconds / 60, seconds % 60, level.deaths, _player.blood_drinks]
+	$Finish/Copy.move_child(summary, 1)
+	_chapter.hide()
+	_boss_bar.hide()
 	_hint.hide()
 	$Abilities.hide()
 	finish.show()
@@ -88,6 +108,7 @@ func update_health(current: int, maximum: int) -> void:
 func track_player(player: Player) -> void:
 	_player = player
 	player.health_delta.connect(_health_effect)
+	player.blood_empowered.connect(func(): notify("Алое сердце   ·   кровь теперь лечит на 5 HP больше", 4))
 	player.dash_ability_unlocked.connect(func(): notify("Рывок открыт! Проходите сквозь врагов и лечитесь.", 4))
 	blood_bar.max_value = Player.BLOOD_TO_UNLOCK_DASH
 	feed_icon.pivot_offset = feed_icon.size * 0.5
@@ -110,18 +131,39 @@ func notify(message: String, duration := 2.4) -> void:
 
 
 func _guidance() -> String:
+	var trial = get_parent().trial
+	if is_instance_valid(trial):
+		_chapter.text = trial.title()
+		if trial.move == "C" and trial.remaining > 0 and not _touch:
+			return "S или вниз   ·   " + trial.hint()
+		return trial.hint()
+	var boss = get_parent().regent
+	_boss_bar.visible = is_instance_valid(boss) and boss.active
+	if _boss_bar.visible:
+		_boss_bar.max_value = boss.max_health
+		_boss_bar.value = boss.health
+		_chapter.text = "Багровый регент   ·   %s   ·   %d HP" % ["I" if boss.phase == 1 else "II", boss.health]
+		if boss.guard_up:
+			return "Щит   ·   покиньте огонь или прыгните перед вспышкой"
+		var dx: float = boss.position.x - _player.position.x
+		if absf(dx) > 160:
+			return "Регент слева" if dx < 0 else "Регент справа"
+		return "Бейте, пока щит снят"
+	_chapter.text = _location
 	if _notice_time > 0:
 		return _notice
 	var level := get_parent()
 	if _player.position.x > level.exit_area.position.x - 175:
 		return "Подойдите к трону" if level.next_level.is_empty() else "Идите к двери справа"
+	if level.chapter == 3 and _player.position.x < 800:
+		return "Маг создал щит? Разбейте его первым ударом меча."
 	if level.chapter != 1:
 		return ""
 	var x := _player.position.x
 	if x < 225 and level.has_node("Enemies/CellHuntress") and level.get_node("Enemies/CellHuntress").health > 0:
 		if _player.position.distance_to(level.get_node("Enemies/CellHuntress").position) <= Player.FEED_RANGE:
 			return "Нажмите на каплю справа, чтобы выпить кровь" if _touch else "L или ПКМ  ·  выпейте кровь и восстановите здоровье"
-		return "Стрелка вправо  ·  подойдите к охотнице с каплей" if _touch else "D или →  ·  подойдите к охотнице с каплей"
+		return "Стрелка вправо  ·  подойдите к охотнице с каплей" if _touch else "D или стрелка вправо  ·  подойдите к охотнице с каплей"
 	if x < 525:
 		return "Удерживайте прыжок, чтобы подняться выше" if _touch else "D + Пробел  ·  прыгните вперёд и удерживайте для высоты"
 	if x < 790:
@@ -139,9 +181,15 @@ func _process(delta: float) -> void:
 	_hint.visible = not _hint.text.is_empty()
 	attack_icon.value = _player.attack_readiness()
 	feed_icon.value = 1.0 - _player.feed_cooldown_remaining / Player.FEED_COOLDOWN
-	blood_bar.value = _player.blood_drinks
 	var unlocked := _player.dash_unlocked()
-	_progress.text = "Рывок открыт" if unlocked else "До рывка    %d / %d капель" % [_player.blood_drinks, Player.BLOOD_TO_UNLOCK_DASH]
+	if _player.blood_drinks >= Player.BLOOD_TO_EMPOWER:
+		_progress.text = "Алое сердце   ·   +5 HP за кровь"
+	elif unlocked:
+		_progress.text = "Алое сердце    %d / %d" % [_player.blood_drinks, Player.BLOOD_TO_EMPOWER]
+	else:
+		_progress.text = "Рывок    %d / %d капель" % [_player.blood_drinks, Player.BLOOD_TO_UNLOCK_DASH]
+	blood_bar.max_value = Player.BLOOD_TO_EMPOWER if unlocked else Player.BLOOD_TO_UNLOCK_DASH
+	blood_bar.value = _player.blood_drinks
 	dash_icon.value = _player.dash_readiness()
 	dash_slot.modulate = Color.WHITE if unlocked else Color(0.78, 0.74, 0.81, 0.8)
 	$Abilities/Dash/Key.text = "Shift" if unlocked else "%d / 6" % _player.blood_drinks

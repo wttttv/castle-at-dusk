@@ -1,6 +1,11 @@
 extends Node2D
 
-const ROUTE := [1, 2, 3, 4, 5]
+# Chapter IDs stay stable for existing scenes and analytics.
+const ROUTE := [1, 2, 6, 7, 3, 8, 9, 4, 10, 11, 5]
+const Fireball := preload("res://scripts/fireball.gd")
+const Trial := preload("res://scripts/altar_trial.gd")
+const Beacon := preload("res://scripts/blood_beacon.gd")
+const Regent := preload("res://scripts/throne_regent.gd")
 const FIRST_LEVEL := "res://scenes/levels/01_basement.tscn"
 const Analytics := preload("res://scripts/game_analytics.gd")
 const Player := preload("res://scripts/player.gd")
@@ -16,6 +21,12 @@ const PLAYER_TRIGGER_LAYER := 4
 @export_range(1, Player.MAX_HEALTH, 1) var starting_health := Player.MAX_HEALTH
 
 var finished := false
+var elapsed := 0.0
+var deaths := 0
+var _checkpoint_blood := -1
+var _beacon: Beacon
+var trial: Trial
+var _saved_wave := 0
 var _changing_scene := false
 var _entry_health := 0
 var _entry_feed_cooldown := 0.0
@@ -24,6 +35,7 @@ var _entry_dash_cooldown := 0.0
 var _entry_attempt_source := "initial"
 var _show_daylight_hint := false
 
+@onready var regent := get_node_or_null("Enemies/ThroneRegent") as Regent
 @onready var player: Player = $Vampire
 @onready var exit_area: Area2D = $Exit
 @onready var _analytics: Analytics = get_node("/root/GameAnalytics")
@@ -34,6 +46,14 @@ func _ready() -> void:
 	player.feed_cooldown_remaining = _entry_feed_cooldown
 	player.blood_drinks = _entry_blood_drinks
 	player.dash_cooldown_remaining = _entry_dash_cooldown
+	if has_node("CheckpointAnchor"):
+		_beacon = Beacon.new()
+		$CheckpointAnchor.add_child(_beacon)
+		if _checkpoint_blood >= 0:
+			_beacon.lit = true
+			player.blood_drinks = _checkpoint_blood
+	if regent:
+		regent.slain.connect(_regent_slain)
 	var camera: Camera2D = player.get_node("Camera2D")
 	camera.limit_left = 0
 	camera.limit_top = 0
@@ -44,6 +64,8 @@ func _ready() -> void:
 	$HUD.configure(exposed_to_daylight)
 	$HUD.track_player(player)
 	$HUD.set_chapter(ROUTE.find(chapter) + 1, ROUTE.size(), level_title, objective)
+	if _checkpoint_blood >= 0:
+		$HUD.notify("Возвращение к алтарю")
 	player.health_changed.connect(_on_player_health_changed)
 	player.defeated.connect(_restart_after_defeat)
 	player.dash_ability_unlocked.connect(_analytics.dash_unlocked)
@@ -66,6 +88,8 @@ func _on_player_health_changed(current: int, maximum: int) -> void:
 
 
 func _update_daylight(night: float) -> void:
+	if finished:
+		return
 	player.set_daylight(night < CastleClock.DAY_THRESHOLD)
 
 
@@ -75,9 +99,53 @@ func _process(_delta: float) -> void:
 	player.position.x = clampf(player.position.x, 15.0, world_size.x - 15.0)
 
 
-func _physics_process(_delta: float) -> void:
-	if not _changing_scene and not finished and player.position.y > world_size.y + 132.0:
+func _physics_process(delta: float) -> void:
+	if _changing_scene or finished:
+		return
+	elapsed += delta
+	if player.position.y > world_size.y + 132.0:
 		player.recover_from_fall()
+	if not _beacon or player.health <= 0:
+		return
+	if not _beacon.lit and player.position.x >= _beacon.global_position.x - 22:
+		_beacon.lit = true
+		_checkpoint_blood = player.blood_drinks
+		player.refill_health()
+		$HUD.notify("Алтарь зажжён   ·   здоровье восстановлено")
+		CastleAudio.play_at(_beacon.global_position, CastleAudio.WARD, -16.0, 0.8)
+	if _beacon.lit and chapter in Trial.PATTERNS and trial == null:
+		if _saved_wave < Trial.PATTERNS[chapter].size():
+			_start_trial()
+
+
+func _start_trial() -> void:
+	$Enemies.process_mode = Node.PROCESS_MODE_DISABLED
+	$Enemies.hide()
+	for child in get_children():
+		if child is Fireball:
+			child.queue_free()
+	trial = Trial.new()
+	add_child(trial)
+	# Keep both borders on solid ground even in the asymmetrical foundry.
+	trial.global_position = _beacon.global_position + Vector2(130 if chapter == 6 else 50 if chapter == 7 else 0, 0)
+	trial.completed.connect(_end_trial)
+	trial.wave_saved.connect(func(index: int): _saved_wave = index)
+	trial.start(player, chapter, _saved_wave)
+
+
+func _end_trial() -> void:
+	trial.queue_free()
+	trial = null
+	$Enemies.process_mode = Node.PROCESS_MODE_INHERIT
+	$Enemies.show()
+	player.refill_health()
+	$HUD.notify("Печать снята   ·   путь свободен")
+
+
+func _regent_slain() -> void:
+	$HUD.notify("Регент пал   ·   подойдите к трону")
+	if exit_area.overlaps_body(player):
+		_reach_exit(player)
 
 
 func restart() -> void:
@@ -95,23 +163,27 @@ func _unhandled_input(event: InputEvent) -> void:
 		_load_level(FIRST_LEVEL, "new_game")
 
 
-func _reach_exit(body: Node2D, destination := "") -> void:
+func _reach_exit(body: Node2D) -> void:
 	if body != player or _changing_scene or finished or player.health == 0:
 		return
-	var target: String = next_level if destination.is_empty() else destination
-	if not target.is_empty():
-		_load_level(target, "advance")
+	if is_instance_valid(regent) and regent.health > 0:
+		return
+	if not next_level.is_empty():
+		_load_level(next_level, "advance")
 		return
 	finished = true
 	player.stop_at_exit()
 	for foe in $Enemies.get_children():
-		foe.set_physics_process(false)
+		# A final hit at the throne can start the ending before the ash animation.
+		if foe.health > 0:
+			foe.set_physics_process(false)
 	$HUD.show_finish()
 	_analytics.finish_attempt("victory")
 
 
 func _restart_after_defeat() -> void:
 	if not finished:
+		deaths += 1
 		player.set_physics_process(false)
 		_load_level(scene_file_path, "auto_retry")
 
@@ -138,6 +210,9 @@ func _change_level(path: String, source: String) -> Error:
 	if level == null:
 		return ERR_CANT_CREATE
 	level.set("_entry_attempt_source", source)
+	if source != "new_game":
+		level.set("elapsed", elapsed)
+		level.set("deaths", deaths)
 	if source == "advance":
 		level.set("_entry_health", player.health)
 		level.set("_entry_feed_cooldown", player.feed_cooldown_remaining)
@@ -146,6 +221,10 @@ func _change_level(path: String, source: String) -> Error:
 		level.set("_show_daylight_hint", chapter == 1 and level.get("chapter") == 2)
 	elif path == scene_file_path:
 		level.set("_entry_blood_drinks", _entry_blood_drinks)
+		if source == "auto_retry" and _checkpoint_blood >= 0:
+			level.set("_checkpoint_blood", _checkpoint_blood)
+			level.set("_saved_wave", _saved_wave)
+			level.get_node("Vampire").position = _beacon.global_position
 	var result := get_tree().change_scene_to_node(level)
 	if result != OK:
 		level.free()

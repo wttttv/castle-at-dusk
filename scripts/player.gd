@@ -29,6 +29,8 @@ const FEED_DURATION := 0.50
 const FEED_COOLDOWN := 5.0
 const FEED_HEAL_FRACTION := 0.15
 const BLOOD_TO_UNLOCK_DASH := 6
+const BLOOD_TO_EMPOWER := 12
+const EXTRA_HEAL := 5
 const DASH_COOLDOWN := 1.5
 const DASH_DURATION := 0.16
 const DASH_SPEED := 738.0
@@ -64,6 +66,7 @@ signal health_delta(amount: int)
 signal health_changed(current: int, maximum: int)
 signal defeated
 signal dash_ability_unlocked
+signal blood_empowered
 
 var health := MAX_HEALTH
 var max_health := MAX_HEALTH
@@ -414,6 +417,11 @@ func take_damage(amount: int, direction := 0.0) -> void:
 		health_changed.emit(health, max_health)
 
 
+func refill_health() -> void:
+	if health > 0:
+		_restore_health(max_health)
+
+
 func _restore_health(amount: int) -> void:
 	var restored := mini(health + amount, max_health)
 	if restored != health:
@@ -479,12 +487,14 @@ func _update_feed(delta: float) -> void:
 		_feed_target.finish_drain()
 		_end_feed()
 		var dash_was_unlocked := dash_unlocked()
-		blood_drinks = mini(blood_drinks + 1, BLOOD_TO_UNLOCK_DASH)
+		blood_drinks += 1
+		if blood_drinks == BLOOD_TO_EMPOWER:
+			blood_empowered.emit()
 		if not dash_was_unlocked and dash_unlocked():
 			dash_ability_unlocked.emit()
 		feed_cooldown_remaining = FEED_COOLDOWN
 		var healing := DAY_FEED_HEAL if max_health == DAY_MAX_HEALTH else roundi(MAX_HEALTH * FEED_HEAL_FRACTION)
-		_restore_health(healing)
+		_restore_health(healing + (EXTRA_HEAL if blood_drinks >= BLOOD_TO_EMPOWER else 0))
 	else:
 		_show_frame(BRACE_FRAME, delta)
 		queue_redraw()
@@ -587,3 +597,7 @@ func _show_frame(frame: int, delta: float) -> void:
 	var forming := _fall_reappear / FALL_REAPPEAR_DURATION
 	sprite.scale = _sprite_scale * Vector2(1.0 - forming * 0.3, 1.0 + forming * 0.15)
 	sprite.self_modulate.a = 0.4 + 0.6 * absf(cos(_fall_invulnerability * TAU * 7.0)) if _fall_invulnerability > 0.0 else 1.0
+
+
+func is_striking() -> bool:
+	return _attack_time * ATTACK_FPS >= FIRST_STRIKE_FRAME

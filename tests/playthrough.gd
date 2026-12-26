@@ -1,5 +1,7 @@
 extends SceneTree
 
+const Wings := preload("res://tests/wing_routes.gd")
+const ROUTE := [1, 2, 6, 7, 3, 8, 9, 4, 10, 11, 5]
 const BASEMENT := "res://scenes/levels/01_basement.tscn"
 const JUMPS := {
 	1: [252.0, 393.0, 514.0, 815.0, 933.0, 1059.0, 1189.0, 1750.0, 1917.0, 2065.0],
@@ -51,7 +53,7 @@ func _run() -> void:
 	await _key(KEY_R)
 	await _frames(5)
 
-	for chapter in range(1, 6):
+	for chapter in ROUTE:
 		var level := current_scene
 		_clear_route(level)
 		if not _check(level.get("chapter") == chapter, "Open chapter %d in sequence" % chapter):
@@ -66,7 +68,7 @@ func _run() -> void:
 				return
 		if not await _check_lanterns(level):
 			return
-		if chapter > 1 and not await _check_windows(level, clock):
+		if level.get("has_windows") and not await _check_windows(level, clock):
 			return
 		var title: String = level.get("level_title")
 		if not await _cross_level(level, chapter):
@@ -79,24 +81,24 @@ func _run() -> void:
 	await _frames(5)
 	if not _check(current_scene.scene_file_path == BASEMENT, "Enter returns to the basement"):
 		return
-	print("Castle playthrough passed: all five expanded levels, lanterns, windows, restart and ending.")
+	print("Castle playthrough passed: all eleven levels, lanterns, windows, restart and ending.")
 	quit(0)
 
 
 func _cross_level(level: Node, chapter: int) -> bool:
 	var body: CharacterBody2D = level.get_node("Vampire")
-	var jumps: Array = JUMPS[chapter]
+	var jumps: Array = JUMPS[chapter] if chapter in JUMPS else Wings.JUMPS[chapter]
 	var next_jump := 0
 	var release_frame := -1
 	var last_position := body.position
-	for frame in range(1150):
+	for frame in range(1900):
 		await physics_frame
 		if not is_instance_valid(level) or current_scene != level or level.get("finished"):
 			Input.action_release(&"move_right")
 			Input.action_release(&"jump")
 			while current_scene == null:
 				await process_frame
-			if chapter < 5 and not _check(current_scene.get("chapter") == chapter + 1 and next_jump == jumps.size(),
+			if chapter != 5 and not _check(current_scene.get("chapter") == ROUTE[ROUTE.find(chapter) + 1] and next_jump == jumps.size(),
 				"Chapter %d: next scene %s after %d of %d jumps (last position %s)" % [
 					chapter, current_scene.name, next_jump, jumps.size(), last_position]):
 				return false
@@ -116,6 +118,8 @@ func _cross_level(level: Node, chapter: int) -> bool:
 
 func _clear_route(level: Node) -> void:
 	# The recorded jump schedule exercises the level geometry.
+	if level.chapter in Wings.AREAS:
+		level.set("_saved_wave", preload("res://scripts/altar_trial.gd").PATTERNS[level.chapter].size())
 	for enemy in level.get_node("Enemies").get_children():
 		enemy.queue_free()
 

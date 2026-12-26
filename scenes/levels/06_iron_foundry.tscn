@@ -1,0 +1,382 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/castle_level.gd" id="castle_level"]
+[ext_resource type="Script" path="res://scripts/stone_floor.gd" id="stone_floor"]
+[ext_resource type="Script" path="res://scripts/castle_prop.gd" id="castle_prop"]
+[ext_resource type="Script" path="res://scripts/wing_ornament.gd" id="wing_ornament"]
+[ext_resource type="PackedScene" path="res://scenes/player/vampire.tscn" id="player"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="hud"]
+[ext_resource type="PackedScene" path="res://scenes/props/wall_lantern.tscn" id="lantern"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/huntress.tscn" id="huntress"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/terrible_knight.tscn" id="terrible_knight"]
+[ext_resource type="Script" path="res://scripts/castle_backdrop.gd" id="backdrop"]
+
+[sub_resource type="RectangleShape2D" id="ExitShape"]
+size = Vector2(54, 76)
+
+[node name="IronFoundry" type="Node2D"]
+script = ExtResource("castle_level")
+chapter = 6
+level_title = "Литейная"
+objective = "Спуститесь к печам и поднимитесь по ту сторону литейной."
+world_size = Vector2i(5430, 846)
+next_level = "res://scenes/levels/07_bell_tower.tscn"
+
+[node name="Ambient" type="CanvasModulate" parent="."]
+color = Color(0.831, 0.710, 0.675, 1)
+
+[node name="Backdrop" type="Node2D" parent="."]
+z_index = -3
+script = ExtResource("backdrop")
+room_size = Vector2(5430, 846)
+wall_color = Color(0.220, 0.125, 0.153, 1)
+masonry_patches = Array[Rect2]([Rect2(22, 295, 242, 64), Rect2(652, 284, 206, 75), Rect2(882, 385, 242, 86), Rect2(1370, 402, 174, 97), Rect2(1638, 403, 242, 108), Rect2(2012, 447, 146, 64), Rect2(2182, 518, 148, 75), Rect2(2418, 549, 122, 86), Rect2(2624, 576, 242, 97), Rect2(3092, 565, 146, 108), Rect2(3262, 535, 242, 64), Rect2(3736, 496, 212, 75), Rect2(4036, 461, 108, 86), Rect2(4236, 406, 242, 97), Rect2(4672, 395, 196, 108), Rect2(4892, 337, 242, 64)])
+
+[node name="Windows" type="Node2D" parent="."]
+z_index = -2
+
+[node name="Decor" type="Node2D" parent="."]
+z_index = -1
+
+[node name="Entrance" type="Node2D" parent="Decor"]
+position = Vector2(74, 360)
+script = ExtResource("castle_prop")
+kind = 2
+
+[node name="Door" type="Node2D" parent="Decor"]
+position = Vector2(5344, 402)
+script = ExtResource("castle_prop")
+kind = 2
+
+[node name="Lantern135" parent="Decor" instance=ExtResource("lantern")]
+position = Vector2(135, 290)
+
+[node name="Kiln309" type="Node2D" parent="Decor"]
+position = Vector2(309, 360)
+script = ExtResource("wing_ornament")
+kind = 0
+
+[node name="Lantern471" parent="Decor" instance=ExtResource("lantern")]
+position = Vector2(471, 290)
+
+[node name="Grate569" type="Node2D" parent="Decor"]
+position = Vector2(569, 360)
+script = ExtResource("castle_prop")
+kind = 7
+
+[node name="Lantern932" parent="Decor" instance=ExtResource("lantern")]
+position = Vector2(932, 402)
+
+[node name="Kiln1120" type="Node2D" parent="Decor"]
+position = Vector2(1120, 472)
+script = ExtResource("wing_ornament")
+kind = 0
+
+[node name="Lantern1228" parent="Decor" instance=ExtResource("lantern")]
+position = Vector2(1228, 402)
+
+[node name="Rubble1402" type="Node2D" parent="Decor"]
+position = Vector2(1402, 500)
+script = ExtResource("castle_prop")
+kind = 8
+
+[node name="Lantern1492" parent="Decor" instance=ExtResource("lantern")]
+position = Vector2(1492, 430)
+
+[node name="Lantern1725" parent="Decor" instance=ExtResource("lantern")]
+position = Vector2(1725, 442)
+
+[node name="Kiln1836" type="Node2D" parent="Decor"]
+position = Vector2(1836, 512)
+script = ExtResource("wing_ornament")
+kind = 0
+
+[node name="Lantern1954" parent="Decor" instance=ExtResource("lantern")]
+position = Vector2(1954, 442)
+
+[node name="Rubble2210" type="Node2D" parent="Decor"]
+position = Vector2(2210, 594)
+script = ExtResource("castle_prop")
+kind = 8
+
+[node name="Lantern2468" parent="Decor" instance=ExtResource("lantern")]
+position = Vector2(2468, 566)
+
+[node name="Lantern2762" parent="Decor" instance=ExtResource("lantern")]
+position = Vector2(2762, 604)
+
+[node name="Kiln2942" type="Node2D" parent="Decor"]
+position = Vector2(2942, 674)
+script = ExtResource("wing_ornament")
+kind = 0
+
+[node name="Lantern3034" parent="Decor" instance=ExtResource("lantern")]
+position = Vector2(3034, 604)
+
+[node name="Lantern3290" parent="Decor" instance=ExtResource("lantern")]
+position = Vector2(3290, 530)
+
+[node name="Kiln3450" type="Node2D" parent="Decor"]
+position = Vector2(3450, 600)
+script = ExtResource("wing_ornament")
+kind = 0
+
+[node name="Lantern3570" parent="Decor" instance=ExtResource("lantern")]
+position = Vector2(3570, 530)
+
+[node name="Lantern3798" parent="Decor" instance=ExtResource("lantern")]
+position = Vector2(3798, 502)
+
+[node name="Rubble3894" type="Node2D" parent="Decor"]
+position = Vector2(3894, 572)
+script = ExtResource("castle_prop")
+kind = 8
+
+[node name="Lantern4080" parent="Decor" instance=ExtResource("lantern")]
+position = Vector2(4080, 478)
+
+[node name="Lantern4272" parent="Decor" instance=ExtResource("lantern")]
+position = Vector2(4272, 434)
+
+[node name="Kiln4408" type="Node2D" parent="Decor"]
+position = Vector2(4408, 504)
+script = ExtResource("wing_ornament")
+kind = 0
+
+[node name="Lantern4550" parent="Decor" instance=ExtResource("lantern")]
+position = Vector2(4550, 434)
+
+[node name="Grate4630" type="Node2D" parent="Decor"]
+position = Vector2(4630, 504)
+script = ExtResource("castle_prop")
+kind = 7
+
+[node name="Lantern4906" parent="Decor" instance=ExtResource("lantern")]
+position = Vector2(4906, 332)
+
+[node name="Kiln5034" type="Node2D" parent="Decor"]
+position = Vector2(5034, 402)
+script = ExtResource("wing_ornament")
+kind = 0
+
+[node name="Kiln5150" type="Node2D" parent="Decor"]
+position = Vector2(5150, 402)
+script = ExtResource("wing_ornament")
+kind = 0
+
+[node name="Lantern5250" parent="Decor" instance=ExtResource("lantern")]
+position = Vector2(5250, 332)
+
+[node name="Terrain" type="Node2D" parent="."]
+z_index = 1
+
+[node name="Hall1" type="StaticBody2D" parent="Terrain"]
+position = Vector2(0, 360)
+script = ExtResource("stone_floor")
+size = Vector2(630, 486)
+gothic = true
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Terrain/Hall1"]
+polygon = PackedVector2Array(0, 0, 630, 0, 630, 486, 0, 486)
+
+[node name="Stairs2" type="StaticBody2D" parent="Terrain"]
+position = Vector2(630, 360)
+script = ExtResource("stone_floor")
+size = Vector2(230, 374)
+rise = -112.0
+gothic = true
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Terrain/Stairs2"]
+polygon = PackedVector2Array(0, 0, 230, 112, 230, 486, 0, 486)
+
+[node name="Hall3" type="StaticBody2D" parent="Terrain"]
+position = Vector2(860, 472)
+script = ExtResource("stone_floor")
+size = Vector2(420, 374)
+gothic = true
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Terrain/Hall3"]
+polygon = PackedVector2Array(0, 0, 420, 0, 420, 374, 0, 374)
+
+[node name="Hall4" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1348, 500)
+script = ExtResource("stone_floor")
+size = Vector2(198, 346)
+gothic = true
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Terrain/Hall4"]
+polygon = PackedVector2Array(0, 0, 198, 0, 198, 346, 0, 346)
+
+[node name="Hall5" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1616, 512)
+script = ExtResource("stone_floor")
+size = Vector2(374, 334)
+gothic = true
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Terrain/Hall5"]
+polygon = PackedVector2Array(0, 0, 374, 0, 374, 334, 0, 334)
+
+[node name="Stairs6" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1990, 512)
+script = ExtResource("stone_floor")
+size = Vector2(170, 252)
+rise = -82.0
+gothic = true
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Terrain/Stairs6"]
+polygon = PackedVector2Array(0, 0, 170, 82, 170, 334, 0, 334)
+
+[node name="Hall7" type="StaticBody2D" parent="Terrain"]
+position = Vector2(2160, 594)
+script = ExtResource("stone_floor")
+size = Vector2(172, 252)
+gothic = true
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Terrain/Hall7"]
+polygon = PackedVector2Array(0, 0, 172, 0, 172, 252, 0, 252)
+
+[node name="Hall8" type="StaticBody2D" parent="Terrain"]
+position = Vector2(2396, 636)
+script = ExtResource("stone_floor")
+size = Vector2(146, 210)
+gothic = true
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Terrain/Hall8"]
+polygon = PackedVector2Array(0, 0, 146, 0, 146, 210, 0, 210)
+
+[node name="Hall9" type="StaticBody2D" parent="Terrain"]
+position = Vector2(2602, 674)
+script = ExtResource("stone_floor")
+size = Vector2(468, 172)
+gothic = true
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Terrain/Hall9"]
+polygon = PackedVector2Array(0, 0, 468, 0, 468, 172, 0, 172)
+
+[node name="Stairs10" type="StaticBody2D" parent="Terrain"]
+position = Vector2(3070, 674)
+script = ExtResource("stone_floor")
+size = Vector2(170, 172)
+rise = 74.0
+gothic = true
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Terrain/Stairs10"]
+polygon = PackedVector2Array(0, 0, 170, -74, 170, 172, 0, 172)
+
+[node name="Hall11" type="StaticBody2D" parent="Terrain"]
+position = Vector2(3240, 600)
+script = ExtResource("stone_floor")
+size = Vector2(400, 246)
+gothic = true
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Terrain/Hall11"]
+polygon = PackedVector2Array(0, 0, 400, 0, 400, 246, 0, 246)
+
+[node name="Hall12" type="StaticBody2D" parent="Terrain"]
+position = Vector2(3714, 572)
+script = ExtResource("stone_floor")
+size = Vector2(236, 274)
+gothic = true
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Terrain/Hall12"]
+polygon = PackedVector2Array(0, 0, 236, 0, 236, 274, 0, 274)
+
+[node name="Hall13" type="StaticBody2D" parent="Terrain"]
+position = Vector2(4014, 548)
+script = ExtResource("stone_floor")
+size = Vector2(132, 298)
+gothic = true
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Terrain/Hall13"]
+polygon = PackedVector2Array(0, 0, 132, 0, 132, 298, 0, 298)
+
+[node name="Hall14" type="StaticBody2D" parent="Terrain"]
+position = Vector2(4214, 504)
+script = ExtResource("stone_floor")
+size = Vector2(436, 342)
+gothic = true
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Terrain/Hall14"]
+polygon = PackedVector2Array(0, 0, 436, 0, 436, 342, 0, 342)
+
+[node name="Stairs15" type="StaticBody2D" parent="Terrain"]
+position = Vector2(4650, 504)
+script = ExtResource("stone_floor")
+size = Vector2(220, 342)
+rise = 102.0
+gothic = true
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Terrain/Stairs15"]
+polygon = PackedVector2Array(0, 0, 220, -102, 220, 342, 0, 342)
+
+[node name="Hall16" type="StaticBody2D" parent="Terrain"]
+position = Vector2(4870, 402)
+script = ExtResource("stone_floor")
+size = Vector2(560, 444)
+gothic = true
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Terrain/Hall16"]
+polygon = PackedVector2Array(0, 0, 560, 0, 560, 444, 0, 444)
+
+[node name="CheckpointAnchor" type="Marker2D" parent="."]
+position = Vector2(2690, 674)
+
+[node name="Vampire" parent="." instance=ExtResource("player")]
+position = Vector2(110, 360)
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="Huntress405" parent="Enemies" instance=ExtResource("huntress")]
+position = Vector2(405, 360)
+patrol_radius = 55.0
+
+[node name="TerribleKnight1030" parent="Enemies" instance=ExtResource("terrible_knight")]
+position = Vector2(1030, 472)
+patrol_radius = 55.0
+
+[node name="Huntress1194" parent="Enemies" instance=ExtResource("huntress")]
+position = Vector2(1194, 472)
+patrol_radius = 55.0
+
+[node name="Huntress1790" parent="Enemies" instance=ExtResource("huntress")]
+position = Vector2(1790, 512)
+patrol_radius = 55.0
+
+[node name="TerribleKnight1952" parent="Enemies" instance=ExtResource("terrible_knight")]
+position = Vector2(1952, 512)
+patrol_radius = 16.0
+
+[node name="Huntress2990" parent="Enemies" instance=ExtResource("huntress")]
+position = Vector2(2990, 674)
+patrol_radius = 55.0
+
+[node name="TerribleKnight3430" parent="Enemies" instance=ExtResource("terrible_knight")]
+position = Vector2(3430, 600)
+patrol_radius = 55.0
+
+[node name="Huntress3834" parent="Enemies" instance=ExtResource("huntress")]
+position = Vector2(3834, 572)
+patrol_radius = 55.0
+
+[node name="TerribleKnight4500" parent="Enemies" instance=ExtResource("terrible_knight")]
+position = Vector2(4500, 504)
+patrol_radius = 55.0
+
+[node name="Huntress5044" parent="Enemies" instance=ExtResource("huntress")]
+position = Vector2(5044, 402)
+patrol_radius = 55.0
+
+[node name="Huntress5220" parent="Enemies" instance=ExtResource("huntress")]
+position = Vector2(5220, 402)
+patrol_radius = 55.0
+
+[node name="Exit" type="Area2D" parent="."]
+position = Vector2(5344, 364)
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Exit"]
+shape = SubResource("ExitShape")
+
+[node name="HUD" parent="." instance=ExtResource("hud")]

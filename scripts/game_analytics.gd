@@ -10,7 +10,7 @@ var _upgrade_reached := false
 
 func _ready() -> void:
 	if OS.has_feature("web"):
-		_web = JavaScriptBridge.get_interface("castleAnalytics")
+		_web = JavaScriptBridge.get_interface("window").castleAnalytics
 
 
 func enter_level(level: int, level_id: String, dash_unlocked: bool, source: String) -> void:

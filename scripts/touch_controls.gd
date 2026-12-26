@@ -68,7 +68,7 @@ var _signs: Dictionary[StringName, Texture2D] = {}
 var _meters: Dictionary[StringName, int] = {}
 var _locked := true
 var _pulse := 0
-var _surface := Node2D.new()
+@onready var _surface := Node2D.new()
 var _emulate_mouse := false
 var _base_limit := -1
 

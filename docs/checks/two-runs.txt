@@ -1,0 +1,29 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Entering Подвал at 0.0 s, last segment 0.0 s, deaths 0, blood 0
+Entering Караульное крыло at 13.9 s, last segment 13.9 s, deaths 0, blood 1
+Entering Литейная at 25.9 s, last segment 12.0 s, deaths 0, blood 1
+Entering Колокольня at 103.9 s, last segment 78.0 s, deaths 0, blood 1
+Entering Парадная галерея at 181.1 s, last segment 77.3 s, deaths 0, blood 1
+Entering Акведук at 197.0 s, last segment 15.9 s, deaths 0, blood 2
+Entering Лунная часовня at 293.9 s, last segment 96.8 s, deaths 0, blood 3
+Entering Кровельный обход at 388.3 s, last segment 94.5 s, deaths 0, blood 3
+Entering Кровельный обход at 394.9 s, last segment 6.5 s, deaths 1, blood 3
+Entering Грозовые крыши at 407.6 s, last segment 12.7 s, deaths 1, blood 4
+Entering Алая цитадель at 501.5 s, last segment 93.9 s, deaths 1, blood 7
+Entering Тронный зал at 596.3 s, last segment 94.9 s, deaths 1, blood 8
+Throne claimed in 640.6 s. Kills 10, falls 2, deaths 1, blood 8
+Objects 1962, orphan nodes 0, static bytes 43240293
+Entering Подвал at 0.0 s, last segment 44.3 s, deaths 0, blood 0
+Entering Караульное крыло at 14.0 s, last segment 14.0 s, deaths 0, blood 2
+Entering Литейная at 26.2 s, last segment 12.2 s, deaths 0, blood 2
+Entering Колокольня at 104.2 s, last segment 78.0 s, deaths 0, blood 2
+Entering Парадная галерея at 181.4 s, last segment 77.3 s, deaths 0, blood 2
+Entering Акведук at 197.3 s, last segment 15.9 s, deaths 0, blood 3
+Entering Лунная часовня at 294.2 s, last segment 96.8 s, deaths 0, blood 4
+Entering Кровельный обход at 388.6 s, last segment 94.5 s, deaths 0, blood 4
+Entering Грозовые крыши at 401.3 s, last segment 12.7 s, deaths 0, blood 5
+Entering Алая цитадель at 493.7 s, last segment 92.3 s, deaths 0, blood 7
+Entering Тронный зал at 588.4 s, last segment 94.8 s, deaths 0, blood 8
+Throne claimed in 637.8 s. Kills 9, falls 2, deaths 0, blood 8
+Objects 1965, orphan nodes 0, static bytes 43534853
