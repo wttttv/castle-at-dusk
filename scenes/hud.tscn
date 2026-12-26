@@ -1,5 +1,6 @@
 [gd_scene load_steps=13 format=3]
 
+[ext_resource type="Script" path="res://scripts/touch_controls.gd" id="touch"]
 [ext_resource type="Script" path="res://scripts/castle_hud.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/game/ui/blood_drop.png" id="2_blood"]
 [ext_resource type="Texture2D" path="res://assets/game/ui/sword_attack.png" id="3_sword"]
@@ -55,7 +56,7 @@ border_width_top = 1
 border_color = Color(0.83, 0.53, 0.75, 1)
 
 [sub_resource type="LabelSettings" id="LabelSettings_ability_key"]
-font_size = 9
+font_size = 10
 font_color = Color(0.94, 0.84, 0.71, 1)
 
 [node name="HUD" type="CanvasLayer"]
@@ -156,13 +157,13 @@ tint_under = Color(0.35, 0.36, 0.42, 1)
 [node name="Key" type="Label" parent="Abilities/Attack"]
 layout_mode = 0
 offset_left = 3.0
-offset_top = 28.0
+offset_top = 26.0
 offset_right = 43.0
 offset_bottom = 40.0
 mouse_filter = 2
 text = "ЛКМ / K"
 label_settings = SubResource("LabelSettings_ability_key")
-horizontal_alignment = 2
+horizontal_alignment = 1
 
 [node name="Feed" type="Panel" parent="Abilities"]
 custom_minimum_size = Vector2(46, 42)
@@ -190,13 +191,13 @@ tint_under = Color(0.35, 0.36, 0.42, 1)
 [node name="Key" type="Label" parent="Abilities/Feed"]
 layout_mode = 0
 offset_left = 3.0
-offset_top = 28.0
+offset_top = 26.0
 offset_right = 43.0
 offset_bottom = 40.0
 mouse_filter = 2
 text = "ПКМ / L"
 label_settings = SubResource("LabelSettings_ability_key")
-horizontal_alignment = 2
+horizontal_alignment = 1
 
 [node name="Dash" type="Panel" parent="Abilities"]
 custom_minimum_size = Vector2(46, 42)
@@ -223,13 +224,13 @@ tint_under = Color(0.35, 0.36, 0.42, 1)
 [node name="Key" type="Label" parent="Abilities/Dash"]
 layout_mode = 0
 offset_left = 3.0
-offset_top = 28.0
+offset_top = 26.0
 offset_right = 43.0
 offset_bottom = 40.0
 mouse_filter = 2
 text = "Shift"
 label_settings = SubResource("LabelSettings_ability_key")
-horizontal_alignment = 2
+horizontal_alignment = 1
 
 [node name="Finish" type="PanelContainer" parent="."]
 visible = false
@@ -256,13 +257,16 @@ layout_mode = 2
 horizontal_alignment = 1
 theme_override_colors/font_color = Color(0.99, 0.90, 0.75, 1)
 theme_override_font_sizes/font_size = 24
-text = "Тронный зал достигнут"
+text = "Трон снова ваш"
 
-[node name="Restart" type="Label" parent="Finish/Copy"]
+[node name="Restart" type="Button" parent="Finish/Copy"]
 layout_mode = 2
 horizontal_alignment = 1
 theme_override_font_sizes/font_size = 14
-text = "Enter — вернуться в подвал"
+text = "Начать заново"
+
+[node name="Touch" type="CanvasLayer" parent="."]
+script = ExtResource("touch")
 
 [node name="Pause" type="CanvasLayer" parent="."]
 process_mode = 3
@@ -288,6 +292,7 @@ theme_override_styles/panel = SubResource("StyleBox_panel")
 [node name="Copy" type="VBoxContainer" parent="Pause/Shade/Center/Card"]
 layout_mode = 2
 alignment = 1
+theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="Pause/Shade/Center/Card/Copy"]
 layout_mode = 2
@@ -296,10 +301,22 @@ theme_override_font_sizes/font_size = 22
 text = "Пауза"
 horizontal_alignment = 1
 
-[node name="Resume" type="Label" parent="Pause/Shade/Center/Card/Copy"]
+[node name="Controls" type="Label" parent="Pause/Shade/Center/Card/Copy"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "A / D    Движение       S    Присесть       Пробел    Прыжок
+ЛКМ / K    Удар мечом       ПКМ / L    Выпить кровь
+Shift    Рывок после шести капель"
+horizontal_alignment = 1
+
+[node name="Resume" type="Button" parent="Pause/Shade/Center/Card/Copy"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 12
-text = "Esc — продолжить"
+text = "Продолжить"
+
+[node name="Retry" type="Button" parent="Pause/Shade/Center/Card/Copy"]
+layout_mode = 2
+text = "Начать этаж заново"
 horizontal_alignment = 1
 
 [node name="Daylight" type="VBoxContainer" parent="Pause/Shade/Center/Card"]

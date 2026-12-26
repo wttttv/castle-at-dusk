@@ -5,7 +5,10 @@ const FIRST_LEVEL := "res://scenes/levels/01_basement.tscn"
 
 func _ready() -> void:
 	CastleClock.set_process(false)
-	$Center/Plaque/Copy/Start.grab_focus()
+	preload("res://scripts/castle_ui.gd").button($Start)
+	$Start.grab_focus()
+	if DisplayServer.is_touchscreen_available():
+		$Help.text = "Для игры поверните экран горизонтально"
 
 
 func _exit_tree() -> void:

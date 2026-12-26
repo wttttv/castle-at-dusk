@@ -1,5 +1,6 @@
 extends CharacterBody2D
 
+const Flash := preload("res://scripts/combat_flash.gd")
 const Sound := preload("res://scripts/castle_audio.gd")
 const HitReaction := preload("res://scripts/hit_reaction.gd")
 
@@ -59,6 +60,7 @@ const FRAMES := {
 	"defeat": [20, 21, 22, 23],
 }
 
+signal health_delta(amount: int)
 signal health_changed(current: int, maximum: int)
 signal defeated
 signal dash_ability_unlocked
@@ -166,6 +168,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y = -JUMP_SPEED
 		_jump_buffer = 0.0
 		_coyote_time = 0.0
+		Flash.burst(self, Vector2.ZERO, Color("ffcd82"), true)
 		_audio.play_at(global_position, Sound.JUMP, -21.0)
 	# Releasing jump early gives a shorter jump over narrow breaks.
 	if Input.is_action_just_released(&"jump") and velocity.y < -210.0:
@@ -181,6 +184,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		_step_distance = 0.0
 	if not was_grounded and is_on_floor() and fall_speed >= 150.0:
+		Flash.burst(self, Vector2.ZERO, Color("b9a789"), true)
 		_audio.play_at(global_position, Sound.LANDING, -20.0)
 
 	if _attack_time >= 0.0:
@@ -403,6 +407,7 @@ func take_damage(amount: int, direction := 0.0) -> void:
 		_end_feed()
 		if remaining == 0:
 			_end_dash()
+		health_delta.emit(remaining - health)
 		health = remaining
 		_hit_reaction.begin(direction if not is_zero_approx(direction) else float(-_facing))
 		_audio.play_at(global_position, Sound.VAMPIRE_HIT, -17.0)
@@ -412,6 +417,7 @@ func take_damage(amount: int, direction := 0.0) -> void:
 func _restore_health(amount: int) -> void:
 	var restored := mini(health + amount, max_health)
 	if restored != health:
+		health_delta.emit(restored - health)
 		health = restored
 		health_changed.emit(health, max_health)
 
@@ -469,6 +475,7 @@ func _update_feed(delta: float) -> void:
 	move_and_slide()
 	_feed_time += delta
 	if _feed_time >= FEED_DURATION:
+		Flash.burst(self, Vector2(0, -33), Color("fa4163"))
 		_feed_target.finish_drain()
 		_end_feed()
 		var dash_was_unlocked := dash_unlocked()
@@ -543,6 +550,7 @@ func _hit_targets(hitbox: ShapeCast2D, damage: int, method: String) -> int:
 		if not _move_hits.has(id) and target.take_damage(damage, method):
 			_move_hits[id] = true
 			hit_count += 1
+			Flash.burst(self, target.global_position - global_position + Vector2(0, -30), Color("ffba63") if method == "sword" else Color("ee3d6c"))
 	return hit_count
 
 

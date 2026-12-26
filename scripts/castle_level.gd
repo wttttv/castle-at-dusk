@@ -1,5 +1,6 @@
 extends Node2D
 
+const ROUTE := [1, 2, 3, 4, 5]
 const FIRST_LEVEL := "res://scenes/levels/01_basement.tscn"
 const Analytics := preload("res://scripts/game_analytics.gd")
 const Player := preload("res://scripts/player.gd")
@@ -42,6 +43,7 @@ func _ready() -> void:
 	var exposed_to_daylight := has_windows or open_air
 	$HUD.configure(exposed_to_daylight)
 	$HUD.track_player(player)
+	$HUD.set_chapter(ROUTE.find(chapter) + 1, ROUTE.size(), level_title, objective)
 	player.health_changed.connect(_on_player_health_changed)
 	player.defeated.connect(_restart_after_defeat)
 	player.dash_ability_unlocked.connect(_analytics.dash_unlocked)
@@ -78,9 +80,17 @@ func _physics_process(_delta: float) -> void:
 		player.recover_from_fall()
 
 
+func restart() -> void:
+	_load_level(scene_file_path, "level_restart")
+
+
+func new_game() -> void:
+	_load_level(FIRST_LEVEL, "new_game")
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"restart"):
-		_load_level(scene_file_path, "level_restart")
+	if event.is_action_pressed(&"restart") and not finished:
+		restart()
 	elif event.is_action_pressed(&"ui_accept") and finished:
 		_load_level(FIRST_LEVEL, "new_game")
 
@@ -94,6 +104,8 @@ func _reach_exit(body: Node2D, destination := "") -> void:
 		return
 	finished = true
 	player.stop_at_exit()
+	for foe in $Enemies.get_children():
+		foe.set_physics_process(false)
 	$HUD.show_finish()
 	_analytics.finish_attempt("victory")
 

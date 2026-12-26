@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://cffm41ac5no4n"]
 
+[ext_resource type="Script" path="res://scripts/crypt.gd" id="crypt"]
 [ext_resource type="Script" uid="uid://bftu10u8at0b2" path="res://scripts/castle_level.gd" id="1_level"]
 [ext_resource type="Script" uid="uid://k62v68eoypjd" path="res://scripts/castle_backdrop.gd" id="2_backdrop"]
 [ext_resource type="Shader" uid="uid://d30pjdmqkdf5" path="res://shaders/prop_alpha.gdshader" id="2_na163"]
@@ -138,6 +139,10 @@ masonry_patches = Array[Rect2]([Rect2(0, 815, 286, 144), Rect2(517, 694, 335, 12
 
 [node name="Windows" type="Node2D" parent="." unique_id=898844916]
 z_index = -2
+
+[node name="Vaults" type="Node2D" parent="."]
+z_index = -2
+script = ExtResource("crypt")
 
 [node name="Decor" type="Node2D" parent="." unique_id=111823337]
 z_index = -1

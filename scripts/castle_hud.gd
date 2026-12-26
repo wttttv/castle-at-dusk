@@ -1,8 +1,15 @@
 extends CanvasLayer
 
+const UI := preload("res://scripts/castle_ui.gd")
 const Player := preload("res://scripts/player.gd")
 
 var _player: Player
+var _chapter: Label
+var _progress: Label
+var _hint: Label
+var _notice := ""
+var _notice_time := 0.0
+var _touch := false
 
 @onready var time_of_day: Label = $Time/Label
 @onready var finish: PanelContainer = $Finish
@@ -15,11 +22,43 @@ var _player: Player
 @onready var dash_icon: TextureProgressBar = $Abilities/Dash/Icon
 
 
+func _ready() -> void:
+	_chapter = UI.label(self, Vector2(214, 11), 340, 15, UI.IVORY)
+	_progress = UI.label(self, Vector2(17, 33), 190, 11)
+	_progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_hint = UI.label(self, Vector2(104, 49), 560, 14)
+	var hint_box := UI.plaque()
+	hint_box.border_width_left = 0
+	hint_box.border_width_right = 0
+	hint_box.border_width_top = 0
+	hint_box.set_content_margin_all(4)
+	_hint.add_theme_stylebox_override("normal", hint_box)
+	finish.add_theme_stylebox_override("panel", UI.plaque())
+	UI.button($Finish/Copy/Restart)
+	$Finish/Copy/Restart.pressed.connect(get_parent().new_game)
+	$Touch.touch_mode_changed.connect(_input_mode)
+	_input_mode($Touch.touch_mode)
+
+
+func _input_mode(touch: bool) -> void:
+	_touch = touch
+	$Abilities.visible = not touch
+	$Time.offset_right = -74 if touch else -18
+	$Time.offset_left = -183 if touch else -127
+	$Pause/Shade/Center/Card/Copy/Controls.visible = not touch
+
+
 func configure(has_windows: bool) -> void:
 	$Time.visible = has_windows
 	if has_windows:
 		CastleClock.light_changed.connect(_update_clock)
 		_update_clock(CastleClock.night)
+
+
+func set_chapter(index: int, total: int, title: String, objective: String) -> void:
+	_chapter.text = "%02d / %02d    ·    %s" % [index, total, title]
+	if index > 1:
+		notify(objective, 3.8)
 
 
 func _update_clock(night: float) -> void:
@@ -33,30 +72,80 @@ func _update_clock(night: float) -> void:
 
 
 func show_finish() -> void:
+	_hint.hide()
+	$Abilities.hide()
 	finish.show()
+	$Finish/Copy/Restart.grab_focus()
 
 
 func update_health(current: int, maximum: int) -> void:
 	health_bar.max_value = maximum
 	health_bar.value = current
 	health_label.text = "%d / %d" % [current, maximum]
+	health_label.modulate = Color("ff6775") if current <= 25 else Color.WHITE
 
 
 func track_player(player: Player) -> void:
 	_player = player
+	player.health_delta.connect(_health_effect)
+	player.dash_ability_unlocked.connect(func(): notify("Рывок открыт! Проходите сквозь врагов и лечитесь.", 4))
 	blood_bar.max_value = Player.BLOOD_TO_UNLOCK_DASH
 	feed_icon.pivot_offset = feed_icon.size * 0.5
 	_process(0.0)
 
 
-func _process(_delta: float) -> void:
-	if not is_instance_valid(_player):
+func _health_effect(amount: int) -> void:
+	var point := _player.get_global_transform_with_canvas().origin - Vector2(50, 93)
+	var item := UI.label(self, point, 92, 15, Color("ff7583") if amount < 0 else Color("96f7bf"))
+	item.text = "%+d HP" % amount
+	var fx := item.create_tween().set_parallel()
+	fx.tween_property(item, "position:y", point.y - 27, 0.65)
+	fx.tween_property(item, "modulate:a", 0.0, 0.35).set_delay(0.3)
+	fx.chain().tween_callback(item.queue_free)
+
+
+func notify(message: String, duration := 2.4) -> void:
+	_notice = message
+	_notice_time = duration
+
+
+func _guidance() -> String:
+	if _notice_time > 0:
+		return _notice
+	var level := get_parent()
+	if _player.position.x > level.exit_area.position.x - 175:
+		return "Подойдите к трону" if level.next_level.is_empty() else "Идите к двери справа"
+	if level.chapter != 1:
+		return ""
+	var x := _player.position.x
+	if x < 225 and level.has_node("Enemies/CellHuntress") and level.get_node("Enemies/CellHuntress").health > 0:
+		if _player.position.distance_to(level.get_node("Enemies/CellHuntress").position) <= Player.FEED_RANGE:
+			return "Нажмите на каплю справа, чтобы выпить кровь" if _touch else "L или ПКМ  ·  выпейте кровь и восстановите здоровье"
+		return "Стрелка вправо  ·  подойдите к охотнице с каплей" if _touch else "D или →  ·  подойдите к охотнице с каплей"
+	if x < 525:
+		return "Удерживайте прыжок, чтобы подняться выше" if _touch else "D + Пробел  ·  прыгните вперёд и удерживайте для высоты"
+	if x < 790:
+		return "Бейте мечом до появления капли" if _touch else "K  ·  удар мечом     L  ·  выпейте кровь, когда появится капля"
+	if x < 1110:
+		return "Отпустите прыжок раньше, чтобы прыгнуть короче"
+	return ""
+
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(_player) or finish.visible:
 		return
+	_notice_time = maxf(0, _notice_time - delta)
+	_hint.text = _guidance()
+	_hint.visible = not _hint.text.is_empty()
 	attack_icon.value = _player.attack_readiness()
 	feed_icon.value = 1.0 - _player.feed_cooldown_remaining / Player.FEED_COOLDOWN
 	blood_bar.value = _player.blood_drinks
+	var unlocked := _player.dash_unlocked()
+	_progress.text = "Рывок открыт" if unlocked else "До рывка    %d / %d капель" % [_player.blood_drinks, Player.BLOOD_TO_UNLOCK_DASH]
 	dash_icon.value = _player.dash_readiness()
-	dash_slot.modulate = Color.WHITE if _player.dash_unlocked() else Color(0.72, 0.74, 0.81, 0.65)
+	dash_slot.modulate = Color.WHITE if unlocked else Color(0.78, 0.74, 0.81, 0.8)
+	$Abilities/Dash/Key.text = "Shift" if unlocked else "%d / 6" % _player.blood_drinks
+	$Abilities/Feed/Key.text = "%.1f с" % _player.feed_cooldown_remaining if _player.feed_cooldown_remaining > 0 else "ПКМ / L"
 	var pulse_scale := 1.0
 	for enemy in get_tree().get_nodes_in_group(&"enemies"):
 		pulse_scale = maxf(pulse_scale, enemy.blood_pulse_scale)
